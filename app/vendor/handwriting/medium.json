@@ -1,0 +1,21 @@
+{
+  "size": 62764959,
+  "sha256": "997e543cc73c2f99935fce99a79a74a5165602c816e15cf2b3e923e5a3420ac0",
+  "parts": [
+    {
+      "file": "recognizer-medium-1.bin",
+      "size": 20971520,
+      "sha256": "f567ed889687b759bf3ddd17a8568e5b04c7c1d135731ec74642a490bdd142bc"
+    },
+    {
+      "file": "recognizer-medium-2.bin",
+      "size": 20971520,
+      "sha256": "2a2d45503a00d9fdade9a03f407f4f701f6aaa632c58d07388a1e37a99a3b7f4"
+    },
+    {
+      "file": "recognizer-medium-3.bin",
+      "size": 20821919,
+      "sha256": "e5ec3eb00fcafcec77f0c68f480c97a518598eb00582c9748c0ef0ffad86a219"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-/* Local application. No accounts, tracking, or remote calls. */
+/* Local trainer. Optional online handwriting OCR is explicitly initiated by the user. */
 (() => {
   'use strict';
   const bank = window.TIIK_BANK, E = window.TIIK, $ = s => document.querySelector(s);
@@ -8,6 +8,7 @@
   const fresh = () => ({ version: 1, attempts: [], sessions: [], bookmarks: [], active: null });
   let progress = fresh();
   let page = location.hash.slice(1) || 'home', selected = new Set(bank.topics.map(t => t.id)), mode = 'all', count = 20, days = 7, mix = true;
+  let searchScroll = 0;
   let topicSearch = '', statsSearch = '', statsFilter = 'all', statsTopic = 'all', theoryTopic = bank.topics[0].id, resultId = null, detailId = null, returnPage = 'stats', showSolution = false, installPrompt = null;
   let quizDraft = [], draftTask = null, retryIds = null, offlineState = location.protocol === 'file:' ? 'Портативный режим' : 'Подготовка офлайн…';
   const palette = ['#ed659d', '#3681f4', '#9567df', '#12ae8a', '#e5a02c', '#3c96d9', '#e87845', '#bc65d1', '#6379e9', '#14a69a'];
@@ -25,6 +26,8 @@
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     star:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>',
     search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',
+    camera:'<path d="M8 5l2-2h4l2 2h5v15H3V5z"/><circle cx="12" cy="12" r="4"/>',
+    image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
     save:'<path d="M6 3h12v19l-6-4-6 4z"/>',
     bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
@@ -81,12 +84,12 @@
   }
 
   function toast(message) { const el=$('#toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4200); }
-  function go(next) { page=next;location.hash=next;showSolution=false;render();window.scrollTo(0,0); }
+  function go(next) { if(page==='search')searchScroll=window.scrollY;page=next;location.hash=next;showSolution=false;render();window.scrollTo(0,next==='search'?searchScroll:0); }
   function button(label, action, cls='') { return `<button class="button ${cls}" data-action="${action}">${label}</button>`; }
   function empty(text, name='book') { return `<div class="empty">${icon(name)}${text}</div>`; }
-  function navButton(id, label, name) { return `<button data-page="${id}" class="${page===id || (id==='setup' && ['quiz','result'].includes(page)) ? 'active':''}">${icon(name)}<span>${label}</span></button>`; }
+  function navButton(id, label, name) { return `<button data-page="${id}" class="${page===id || (id==='search' && page==='detail' && returnPage==='search') || (id==='setup' && ['quiz','result'].includes(page)) ? 'active':''}">${icon(name)}<span>${label}</span></button>`; }
   function shell(content) {
-    return `<div class="layout"><aside class="sidebar"><a class="brand" href="#home"><img src="icon.svg" alt=""><span><b>ТИиК Тренажёр</b><small>Практика. Понимание. Результат.</small></span></a><nav class="nav" aria-label="Основная навигация">${navButton('home','Главная','home')}${navButton('topics','Темы','topics')}${navButton('setup','Тесты','test')}${navButton('stats','Статистика','stats')}${navButton('theory','Метода','book')}${navButton('settings','Настройки','settings')}</nav><div class="sidebar-bottom"><span class="online-dot"></span>Личная подготовка<strong>Экзамен становится ближе.<br>А ты — увереннее.</strong><span id="offline-label">${offlineState}</span><br>Банк: ${bank.tasks.length} заданий · часть 2</div></aside><main class="main"><header class="topbar"><span>Подготовка к экзамену / ТИиК · часть 2</span><div class="mobile-title"><img src="icon.svg" alt="">ТИиК Тренажёр</div><span class="pill">${icon('shield')} Прогресс сохраняется</span></header>${corruptStorage?'<p class="danger-note">Сохранённые данные не удалось прочитать. Исходная копия сохранена. Откройте настройки для восстановления.</p>':''}${storageError?'<p class="danger-note">Хранилище браузера недоступно или заполнено. Скачайте прогресс в настройках.</p>':''}${content}<footer>Теория информации и кодирования · Твой темп, твой результат</footer></main></div>`;
+    return `<div class="layout"><aside class="sidebar"><a class="brand" href="#home"><img src="icon.svg" alt=""><span><b>ТИиК Тренажёр</b><small>Практика. Понимание. Результат.</small></span></a><nav class="nav" aria-label="Основная навигация">${navButton('home','Главная','home')}${navButton('topics','Темы','topics')}${navButton('setup','Тесты','test')}${navButton('search','Поиск','search')}${navButton('stats','Статистика','stats')}${navButton('theory','Метода','book')}${navButton('settings','Настройки','settings')}</nav><div class="sidebar-bottom"><span class="online-dot"></span>Личная подготовка<strong>Экзамен становится ближе.<br>А ты — увереннее.</strong><span id="offline-label">${offlineState}</span><br>Банк: ${bank.tasks.length} заданий · часть 2</div></aside><main class="main"><header class="topbar"><span>Подготовка к экзамену / ТИиК · часть 2</span><div class="mobile-title"><img src="icon.svg" alt="">ТИиК Тренажёр</div><span class="pill">${icon('shield')} Прогресс сохраняется</span></header>${corruptStorage?'<p class="danger-note">Сохранённые данные не удалось прочитать. Исходная копия сохранена. Откройте настройки для восстановления.</p>':''}${storageError?'<p class="danger-note">Хранилище браузера недоступно или заполнено. Скачайте прогресс в настройках.</p>':''}${content}<footer>Теория информации и кодирования · Твой темп, твой результат</footer></main></div>`;
   }
   function heading(title, subtitle, extra='') { return `<div class="pagehead"><div><div class="eyebrow">Теория информации и кодирования</div><h1>${title}</h1><p>${subtitle}</p></div>${extra}</div>`; }
   function metrics(attempts=progress.attempts) {
@@ -240,10 +243,12 @@
     reset:()=>confirmDialog('Сбросить прогресс?','История ответов, тестов и избранное будут удалены из этого браузера. Банк заданий останется.','Сбросить',()=>{progress=fresh();corruptStorage=false;draftTask=null;save();render();toast('Прогресс сброшен.');}),
     install:async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;}else toast(location.protocol==='file:'?'Для установки запусти приложение через «Запустить.cmd» или открой HTTPS-адрес.':'Открой меню браузера и выбери «Установить» / «На экран Домой». Для телефона нужен HTTPS.');}
   };
+  const searchView=TIIK_SEARCH_VIEW({bank,esc,answerText,rich,icon});
   function render() {
-    const views={home,topics:topicsPage,setup,quiz,result:resultPage,stats:statsPage,detail:detailPage,theory:theoryPage,settings:settingsPage};
+    const views={home,topics:topicsPage,setup,quiz,result:resultPage,search:searchView.html,stats:statsPage,detail:detailPage,theory:theoryPage,settings:settingsPage};
     if(!views[page])page='home';
     $('#app').innerHTML=shell(views[page]());
+    if(page==='search')searchView.mount();
     if(window.mermaid){
       const nodes=[];
       document.querySelectorAll('code.language-mermaid').forEach(code=>{
@@ -266,7 +271,7 @@
       else if(el.dataset.count){count=Number(el.dataset.count);render();}
       else if(el.dataset.bookmark){const id=Number(el.dataset.bookmark);progress.bookmarks=progress.bookmarks.includes(id)?progress.bookmarks.filter(v=>v!==id):[...progress.bookmarks,id];save();render();}
       else if(el.dataset.filter){statsFilter=el.dataset.filter;statsLimit=40;render();}
-      else if(el.dataset.detail){detailId=Number(el.dataset.detail);returnPage=page==='result'?'result':'stats';go('detail');}
+      else if(el.dataset.detail){detailId=Number(el.dataset.detail);returnPage=['result','search'].includes(page)?page:'stats';go('detail');}
       else if(el.dataset.result){resultId=el.dataset.result;go('result');}
     }
     const img=e.target.closest('.task-image,.markdown img');if(img){const overlay=document.createElement('div');overlay.className='lightbox';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Увеличенная иллюстрация');const enlarged=document.createElement('img');enlarged.src=img.src;enlarged.alt=img.alt;overlay.append(enlarged);const close=document.createElement('button');close.textContent='Закрыть ×';overlay.append(close);overlay.onclick=()=>overlay.remove();document.body.append(overlay);close.focus();}
@@ -292,7 +297,7 @@
     if(t.id==='import-file')importProgress(t.files[0]);
     if(page==='quiz' && t.closest('#answer-area') && !currentAttempt()){quizDraft=readAnswers(taskMap.get(progress.active.ids[progress.active.index]));progress.active.draft=quizDraft;save();}
   });
-  window.addEventListener('hashchange',()=>{const next=location.hash.slice(1)||'home';if(next!==page){page=next;showSolution=false;render();window.scrollTo(0,0);}});
+  window.addEventListener('hashchange',()=>{const next=location.hash.slice(1)||'home';if(next!==page){if(page==='search')searchScroll=window.scrollY;page=next;showSolution=false;render();window.scrollTo(0,next==='search'?searchScroll:0);}});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
   function offlineLabel(value){offlineState=value;const el=$('#offline-label');if(el)el.textContent=value;}
   if('serviceWorker' in navigator && location.protocol!=='file:') {

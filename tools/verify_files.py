@@ -32,3 +32,28 @@ css=(app/'vendor/katex.min.css').read_text(encoding='utf-8')
 for font in set(re.findall(r'url\((fonts/[^)]+\.woff2)\)',css)):
     assert (app/'vendor'/font).is_file(),font
 print(f'PASS: SQLite integrity, 529 identical records, all image BLOBs, note images, fonts, {len(offline)} offline resources.')
+
+# All neural OCR dependencies must be distributable with a static/offline PWA.
+model_root=app/'vendor'/'handwriting'
+if model_root.exists():
+    for entry in json.loads((model_root/'manifest.json').read_text(encoding='utf-8')):
+        if entry.get('parts'):
+            digest=hashlib.sha256();total=0
+            for part in entry['parts']:
+                file=model_root/part['file'];data=file.read_bytes()
+                assert len(data)==part['size'] and len(data)<=20*1024*1024,part['file']
+                assert hashlib.sha256(data).hexdigest()==part['sha256'],part['file']
+                assert file.relative_to(app).as_posix() in offline,part['file']
+                digest.update(data);total+=len(data)
+            assert total==entry['size'] and digest.hexdigest()==entry['sha256'],entry['file']
+        else:
+            file=model_root/entry['file']
+            assert file.stat().st_size==entry['size'],entry['file']
+            assert hashlib.sha256(file.read_bytes()).hexdigest()==entry['sha256'],entry['file']
+            assert file.relative_to(app).as_posix() in offline,entry['file']
+    for name in ['local-ocr.js','local-ocr-core.js','local-ocr-worker.js']:
+        assert name in offline,name
+    for name in ['ONNXRuntime-MIT.txt','ONNXRuntime-ThirdPartyNotices.txt','PaddleOCR-Apache.txt','PP-OCRv6-Cyrillic-Apache.txt','PP-OCRv6-Cyrillic-NOTICE.txt']:
+        file=model_root/'licenses'/name
+        assert file.stat().st_size>100 and file.relative_to(app).as_posix() in offline,name
+    print('PASS: both pinned local recognition models, detector, dictionary, WASM runtime and licenses are intact and precached.')

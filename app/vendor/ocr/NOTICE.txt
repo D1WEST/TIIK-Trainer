@@ -1,0 +1,6 @@
+Local OCR bundle
+Tesseract.js 6.0.1, tesseract.js-core 6.0.0 (LSTM, non-SIMD).
+Source: npm packages via cdn.jsdelivr.net.
+Russian and English data: github.com/tesseract-ocr/tessdata_fast, downloaded 2026-11-27.
+Apache-2.0 licenses are included in ../../../LICENSES/.
+No OCR CDN or language download is required at runtime.

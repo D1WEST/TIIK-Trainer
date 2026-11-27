@@ -1,0 +1,17 @@
+Local handwriting OCR for TIIK Trainer
+
+ONNX Runtime Web 1.23.2, WASM CPU, one thread. No WebGPU, cloud or cross-origin isolation required.
+Runtime source: npm onnxruntime-web@1.23.2 via cdn.jsdelivr.net; only local copies used at runtime.
+MIT / third-party notices are included in licenses/. The notices were obtained from the official PyPI onnxruntime 1.23.2 wheel, the matching upstream release.
+
+Detector: PaddlePaddle/PP-OCRv5_mobile_det_onnx, revision e6f4fa85f00e168c862bc462aebca69eef9b3d3d.
+Recognition (fast): metrika-labs/PP-OCRv6_tiny_rec_cyrillic_onnx, revision 97605e1c5693397348c36071659e3ff30adb276f.
+Recognition (accurate): metrika-labs/PP-OCRv6_medium_rec_cyrillic_onnx, revision 4f35024ef590b24c12101abfa5184c7fbb5f7299.
+Model license: Apache-2.0; included in licenses/ with author NOTICE.
+characters.json is derived from the Tiny model's inference.yml; both recognition heads use the same 852 CTC classes.
+Pinned URLs, SHA-256 hashes and exact file sizes: manifest.json.
+
+Images stay in the browser. No telemetry or remote OCR is added by the local adapter.
+Models support Russian handwriting, but may confuse letters, symbols and formulas. Always review the recognized text.
+
+The Medium ONNX file is distributed as three <=20 MiB binary parts described by medium.json, assembled byte-for-byte in the browser worker. No weights were changed.
