@@ -117,6 +117,11 @@ def main():
     assert len(tasks)==529 and len({t['id'] for t in tasks})==529
     assert set(solutions)=={t['id'] for t in tasks}
     for topic in topics:topic['count']=sum(t['topic']==topic['id'] for t in tasks)
+    for topic in topics:
+        expanded=PROJECT/'sources'/'theory'/(topic['id']+'.md')
+        if expanded.exists():
+            topic['theory']=expanded.read_text(encoding='utf-8')
+            topic['theorySource']='sources/theory/'+expanded.name
     bank={'schemaVersion':1,'title':'ТИиК Тренажёр','source':DOCX.name,
           'sourceSha256':hashlib.sha256(DOCX.read_bytes()).hexdigest(), 'topics':topics,'tasks':tasks}
     if replacement.exists():

@@ -11,9 +11,10 @@
     const slots=[];
     const token=/```[^\n]*\n[\s\S]*?```|~~~[^\n]*\n[\s\S]*?~~~|`[^`\n]+`|\$\$[\s\S]*?\$\$|(?<!\\)\$(?!\$)(?:\\.|[^$])*?(?<!\\)\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g;
     source=source.replace(token,chunk=>{
-      if(chunk.startsWith('`')||chunk.startsWith('~'))return chunk;
+      if(chunk.startsWith('```')||chunk.startsWith('~'))return chunk;
+      if(chunk.startsWith('`'))return 'TIIKMATHSLOT'+(slots.push('<code>'+escape(chunk.slice(1,-1).replace(/&#124;/g,'|'))+'</code>')-1)+'END';
       const display=chunk.startsWith('$$')||chunk.startsWith('\\['),width=chunk.startsWith('$')?(display?2:1):2;
-      const tex=chunk.slice(width,-width);
+      const tex=chunk.slice(width,-width).replace(/&#124;/g,'|');
       let html;
       try{html=katex.renderToString(tex,{displayMode:display,throwOnError:true,strict:'ignore',trust:false,maxExpand:1000});}
       catch(error){errors.push({tex,message:error.message});html='<span class="math-fallback">'+escape(chunk)+'</span>';}

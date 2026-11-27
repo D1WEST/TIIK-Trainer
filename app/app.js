@@ -42,7 +42,19 @@
     // Only internal image resources and safe links are allowed in notes.
     const dom = document.createElement('template'); dom.innerHTML = html;
     dom.content.querySelectorAll('a').forEach(a => { const href = a.getAttribute('href') || ''; if (!/^(https?:\/\/|#)/i.test(href)) a.removeAttribute('href'); else { a.target='_blank'; a.rel='noopener noreferrer'; } });
-    dom.content.querySelectorAll('img').forEach(img => { if (!/^assets\/(tasks|slides)\//.test(img.getAttribute('src') || '')) img.remove(); else { img.loading='lazy'; img.alt='Иллюстрация из материалов'; } });
+    dom.content.querySelectorAll('img').forEach(img => { if (!/^assets\/(tasks|slides)\//.test(img.getAttribute('src') || '')) img.remove(); else { img.loading='eager'; img.alt='Иллюстрация из материалов'; } });
+    dom.content.querySelectorAll('table').forEach(table=>{
+      const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+      for(const row of table.querySelectorAll('tbody tr'))[...row.children].forEach((cell,i)=>cell.dataset.label=labels[i]||'Значение');
+      const wrapper=document.createElement('div');wrapper.className='study-table';
+      const cards=matchMedia('(max-width:640px)').matches&&labels.length<=5;
+      if(cards)wrapper.classList.add('as-cards');
+      const controls=document.createElement('div');controls.className='table-controls';
+      const hint=document.createElement('span');hint.textContent='Таблицу можно прокручивать вбок';
+      const toggle=document.createElement('button');toggle.type='button';toggle.dataset.tableView='toggle';toggle.setAttribute('aria-pressed',String(cards));toggle.textContent=cards?'Показать таблицей':'Показать карточками';
+      controls.append(hint,toggle);table.replaceWith(wrapper);wrapper.append(controls);
+      const viewport=document.createElement('div');viewport.className='table-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Таблица с горизонтальной прокруткой');viewport.append(table);wrapper.append(viewport);
+    });
     return dom.innerHTML;
   }
   function validProgress(p) {
@@ -127,8 +139,19 @@
     if(t.options){const order=progress.active?.orders[t.id]||t.options.map(o=>o.id);return order.map(id=>{const o=t.options.find(o=>o.id===id);if(!o)return '';const picked=answers.includes(id);return `<label class="option ${checked && t.answer.includes(id)?'correct':checked && picked?'wrong':''}"><input type="${t.type==='multiple'?'checkbox':'radio'}" name="answer-choice" value="${id}" ${picked?'checked':''} ${disabled}><span>${rich(o.text)}</span></label>`;}).join('');}
     if(t.type==='number')return t.fields.map((f,i)=>`<label class="numeric-field"><span>${rich(f.label)}</span><input class="answer" data-answer="${i}" inputmode="decimal" autocomplete="off" value="${esc(answers[i]||'')}" ${disabled} placeholder="Твой ответ" aria-label="${esc(clean(f.label))}"></label>`).join('')+'<p class="focus-info">Десятичную дробь можно вводить через точку или запятую.</p>';
     if(t.type==='matching')return t.pairs.map((p,i)=>`<label class="matchrow"><span>${rich(p.left)}</span><select data-answer="${i}" ${disabled} aria-label="Соответствие для ${esc(p.left)}"><option value="">Номер</option>${t.pairs.map((_,j)=>`<option value="${j+1}" ${answers[i]===String(j+1)?'selected':''}>${j+1}</option>`).join('')}</select></label>`).join('')+`<div class="match-options">${t.pairs.map((p,i)=>`<div><b>${i+1})</b> ${rich(p.right)}</div>`).join('')}</div>`;
-    let i=0;return '<div class="blanks-text">'+rich(t.template).replace(/\[(?!IMG:)([^\]]+)\]/g,()=>{const n=i++;return `<input class="${t.answer[n]?.length>10?'long':''}" data-answer="${n}" value="${esc(answers[n]||'')}" ${disabled} autocomplete="off" aria-label="Пропуск ${n+1}" placeholder="${n+1}" spellcheck="false">`;})+'</div><p class="focus-info">Заполни все пропуски. Двоичные разряды вводи в том порядке, который указан в условии.</p>';
+    const plan=TIIK_BLANKS.plan(t);
+    function field(f){
+      const value=String(answers[f.index]??''),label=f.label||('Ответ '+(f.index+1)),id='blank-'+t.id+'-'+f.index;
+      if(f.type==='select'){const legacy=value&&!f.options.some(v=>E.normalize(value)===E.normalize(v))?`<option value="${esc(value)}" selected>Ранее введено: ${esc(value)}</option>`:'';return `<select id="${id}" data-answer="${f.index}" ${disabled} aria-label="${esc(label)}"><option value="">Выбери ответ…</option>${legacy}${f.options.map(v=>`<option value="${esc(v)}" ${E.normalize(value)===E.normalize(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`;}
+      return `<input id="${id}" class="answer" data-answer="${f.index}" value="${esc(value)}" ${disabled} inputmode="${f.inputMode}" autocomplete="off" aria-label="${esc(label)}" placeholder="Твой ответ" spellcheck="false">`;
+    }
+    if(plan.layout==='bits')return `<div class="blank-intro">${rich(plan.lead)}</div><div class="bit-fields" role="group" aria-label="Двоичная комбинация">${plan.fields.map(f=>`<label class="bit-field"><span>Бит ${f.index+1}</span>${field({...f,label:'Бит '+(f.index+1)})}</label>`).join('')}</div><p class="focus-info">Вводи по одному биту в каждое поле. Порядок разрядов — как в условии.</p>`;
+    if(plan.layout==='paired')return `${plan.lead?`<div class="blank-intro">${rich(plan.lead)}</div>`:''}<div class="blank-rows">${plan.groups.map(g=>`<fieldset class="paired-blank"><legend>${rich(g.text)}</legend><div class="paired-fields">${g.fields.map(f=>`<label><span>${esc(f.label)}</span>${field(f)}</label>`).join('')}</div></fieldset>`).join('')}</div>`;
+    const hasSelect=plan.fields.some(f=>f.type==='select'),hasInput=plan.fields.some(f=>f.type==='input');
+    const hint=hasSelect?(hasInput?'Выбери варианты в списках, остальные ответы введи в поля.':'Выбери ответ в каждом списке.'):'Введи ответ в каждое поле. Следующая подпись относится к следующему полю.';
+    return `<div class="blank-rows">${plan.fields.map(f=>`<div class="blank-row"><label class="blank-label" for="blank-${t.id}-${f.index}">${rich(f.label||f.before||('Ответ '+(f.index+1)))}</label>${field(f)}</div>`).join('')}${plan.tail?`<p class="blank-tail">${rich(plan.tail)}</p>`:''}</div><p class="focus-info">${hint}</p>`;
   }
+
   function answerText(t, supplied=t.answer) {
     if(t.options)return supplied.map(id=>rich(t.options.find(o=>o.id===id)?.text||'')).join('; ');
     if(t.type==='number')return t.fields.map((f,i)=>`${esc(f.label)}: <b>${esc(supplied[i]??'—')}</b>${supplied===t.answer && f.tolerance?' <small>(± '+String(f.tolerance).replace('.',',')+')</small>':''}`).join('<br>');
@@ -179,7 +202,17 @@
     const attempts=progress.attempts.filter(a=>a.taskId===t.id).slice().reverse(), last=attempts[0];
     return `<div class="quiz-layout"><div class="quiz-head"><button class="button secondary small" data-page="${returnPage}">${icon('back')} Назад</button><b>Задание № ${t.id}</b><button class="button outline small" data-bookmark="${t.id}" aria-pressed="${progress.bookmarks.includes(t.id)}" aria-label="Избранное">${icon('save')}</button></div><section class="panel question"><div class="quiz-meta"><span class="pill">${esc(topic(t.topic).title)}</span><span>${attempts.length} попыток</span></div><div class="prompt">${t.promptHtml || rich(t.prompt)}</div>${answerMarkup(t,last?.answers||[],true)}<div class="details-answer"><b>Правильный ответ</b>${answerText(t)}</div><div class="solution markdown">${markdown(t.solution)}</div></section><section class="panel"><h2>История ответов</h2>${attempts.map(a=>`<div class="list-row"><span class="status-icon ${a.correct?'':'wrong'}">${icon(a.correct?'check':'close')}</span><div class="grow"><b>${a.skipped?'Пропущено':a.correct?'Верно':'Неверно'}</b><small>${fmtDate(a.at)}</small><div style="font-size:12px">${a.skipped?'—':answerText(t,a.answers)}</div></div></div>`).join('')||empty('Ещё не было попыток.','clock')}</section></div>`;
   }
-  function theoryPage() {const t=topic(theoryTopic);return heading('Твоя метода','Понятные объяснения, формулы и иллюстрации из материалов.')+`<div class="theory-pick"><select id="theory-topic" aria-label="Тема методических материалов">${bank.topics.map(t=>`<option value="${t.id}" ${t.id===theoryTopic?'selected':''}>${esc(t.title)}</option>`).join('')}</select>${button('Потренировать тему','practice-topic','small')}</div><article class="panel markdown">${markdown(t.theory)}</article>`;}
+  function theoryPage() {
+    const t=topic(theoryTopic), fragment=document.createElement('template');
+    fragment.innerHTML=markdown(t.theory);
+    const sections=[...fragment.content.querySelectorAll('h2')].map((h,i)=>{
+      h.id='theory-'+t.id+'-'+i;return {id:h.id,title:h.textContent};
+    });
+    return heading('Твоя метода','Теория с нуля, вычисления по шагам и примеры из банка.')+
+      `<div class="theory-pick"><select id="theory-topic" aria-label="Тема методических материалов">${bank.topics.map(v=>`<option value="${v.id}" ${v.id===theoryTopic?'selected':''}>${esc(v.title)}</option>`).join('')}</select>${button('Потренировать тему','practice-topic','small')}</div>`+
+      `<div class="theory-jump"><label for="theory-section">Перейти к объяснению или примеру</label><select id="theory-section"><option value="">Выбери раздел…</option>${sections.map(v=>`<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select></div>`+
+      `<article class="panel markdown">${fragment.innerHTML}</article>`;
+  }
   function settingsPage() {
     return heading('Настройки и перенос','Твои данные принадлежат тебе. Сохраняй их там, где удобно.')+`<section class="panel"><h2>Прогресс и резервная копия</h2><div class="settings-row"><div><b>Перенести результаты на другое устройство</b><p>Скачай файл, передай его на телефон или компьютер и выбери «Загрузить». Импорт заменяет текущий прогресс.</p></div><div class="buttons">${button(icon('download')+' Скачать','export','small')}${button('Загрузить','import','outline small')}</div></div><div class="settings-row"><div><b>Банк заданий SQLite</b><p>Все 529 заданий, ответы, разборы, теория и изображения в одном файле. Прогресс хранится отдельно: в браузере и, при запуске на компьютере, в файле data/progress.json.</p></div><a class="button outline small" href="bank.sqlite" download>Скачать SQLite</a></div>${corruptStorage?`<div class="settings-row"><div><b>Восстановление хранилища</b><p>Скачай исходные данные перед сбросом или импортируй рабочую копию.</p></div>${button('Скачать исходные данные','raw-export','outline small')}</div>`:''}<div class="settings-row"><div><b>Сбросить прогресс</b><p>Удалить ответы, историю тестов и закладки с этого устройства.</p></div>${button('Сбросить','reset','danger small')}</div></section><section class="panel"><h2>Установить приложение</h2><div class="settings-row"><div><b>Android · Chrome</b><p>Открой приложение по защищённому адресу HTTPS, затем меню браузера → «Добавить на главный экран» → «Установить».</p></div>${button('Установить','install','small')}</div><div class="settings-row"><div><b>iPhone · Safari</b><p>Открой HTTPS-адрес в Safari → «Поделиться» → «На экран Домой». Перед первым запуском без интернета дождись сообщения «Готово к работе офлайн».</p></div></div><div class="settings-row"><div><b>Компьютер · Windows</b><p>Запусти «Запустить.cmd» из папки приложения. Установки Python и Node.js не требуется. В Chrome или Edge приложение можно установить кнопкой в адресной строке.</p></div></div><div class="note">${icon('shield')} ${esc(offlineState)}. ${location.protocol==='file:'?'Сейчас приложение открыто как файл. Для установки и надёжного сохранения прогресса используй запуск через «Запустить.cmd» или HTTPS.':'Для установки на телефон нужен HTTPS. Адрес компьютера в домашней Wi-Fi-сети позволяет открыть приложение, но не даёт полноценную офлайн-установку.'}</div></section><section class="panel"><h2>О материалах</h2><p class="muted">Банк: ${esc(bank.source)}. Решения всех заданий — из файла «Ответы с gemini.md». Теория по темам — из папки «Метода». Формулы и числовые матрицы отображаются локально.</p><p class="muted">Правильность ответа сверяется с исходным банком. Для чисел используются его допуски; отдельная независимая проверка всех ответов не проводилась.</p><p class="muted">На компьютере при запуске через «Запустить.cmd» прогресс дополнительно сохраняется в data/progress.json рядом с приложением и восстанавливается при следующем запуске. В браузере используются две локальные копии. Для переноса на телефон скачивай резервную копию.</p></section><input class="import-input" type="file" id="import-file" accept=".json,application/json">`;
   }
@@ -223,6 +256,8 @@
     }
   }
   document.addEventListener('click',e=>{
+    const tableToggle=e.target.closest('[data-table-view]');
+    if(tableToggle){const wrapper=tableToggle.closest('.study-table'),cards=wrapper.classList.toggle('as-cards');tableToggle.setAttribute('aria-pressed',String(cards));tableToggle.textContent=cards?'Показать таблицей':'Показать карточками';return;}
     const el=e.target.closest('[data-page],[data-action],[data-mode-start],[data-count],[data-bookmark],[data-filter],[data-detail],[data-result]');
     if(el){if(el.disabled)return;
       if(el.dataset.page)go(el.dataset.page);
@@ -252,7 +287,8 @@
     if(t.id==='days'){days=Number(t.value);render();}
     if(t.id==='mix')mix=t.checked;
     if(t.id==='stats-topic'){statsTopic=t.value;statsLimit=40;render();}
-    if(t.id==='theory-topic'){theoryTopic=t.value;render();}
+    if(t.id==='theory-topic'){theoryTopic=t.value;render();window.scrollTo(0,0);}
+    if(t.id==='theory-section'&&t.value)document.getElementById(t.value)?.scrollIntoView({behavior:'smooth',block:'start'});
     if(t.id==='import-file')importProgress(t.files[0]);
     if(page==='quiz' && t.closest('#answer-area') && !currentAttempt()){quizDraft=readAnswers(taskMap.get(progress.active.ids[progress.active.index]));progress.active.draft=quizDraft;save();}
   });
