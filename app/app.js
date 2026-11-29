@@ -45,7 +45,7 @@
     // Only internal image resources and safe links are allowed in notes.
     const dom = document.createElement('template'); dom.innerHTML = html;
     dom.content.querySelectorAll('a').forEach(a => { const href = a.getAttribute('href') || ''; if (!/^(https?:\/\/|#)/i.test(href)) a.removeAttribute('href'); else { a.target='_blank'; a.rel='noopener noreferrer'; } });
-    dom.content.querySelectorAll('img').forEach(img => { if (!/^assets\/(tasks|slides)\//.test(img.getAttribute('src') || '')) img.remove(); else { img.loading='eager'; img.alt='Иллюстрация из материалов'; } });
+    dom.content.querySelectorAll('img').forEach(img => { if (!/^assets\/(tasks|slides|study)\//.test(img.getAttribute('src') || '')) img.remove(); else { img.loading='eager'; img.alt=img.alt||'Иллюстрация из материалов'; } });
     dom.content.querySelectorAll('table').forEach(table=>{
       const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
       for(const row of table.querySelectorAll('tbody tr'))[...row.children].forEach((cell,i)=>cell.dataset.label=labels[i]||'Значение');
@@ -57,6 +57,7 @@
       const toggle=document.createElement('button');toggle.type='button';toggle.dataset.tableView='toggle';toggle.setAttribute('aria-pressed',String(cards));toggle.textContent=cards?'Показать таблицей':'Показать карточками';
       controls.append(hint,toggle);table.replaceWith(wrapper);wrapper.append(controls);
       const viewport=document.createElement('div');viewport.className='table-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Таблица с горизонтальной прокруткой');viewport.append(table);wrapper.append(viewport);
+      const rowCount=table.querySelectorAll('tbody tr').length;if(rowCount>12){const details=document.createElement('details');details.className='study-audit';const summary=document.createElement('summary');summary.textContent='Полная проверка: '+rowCount+' строк — раскрыть';wrapper.replaceWith(details);details.append(summary,wrapper);}
     });
     return dom.innerHTML;
   }

@@ -1,0 +1,82 @@
+[
+  {
+    "topic": "01",
+    "before": 46789,
+    "after": 15589,
+    "examples": 9,
+    "diagrams": 2,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "02",
+    "before": 44124,
+    "after": 17544,
+    "examples": 7,
+    "diagrams": 2,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "03",
+    "before": 166413,
+    "after": 70048,
+    "examples": 15,
+    "diagrams": 4,
+    "specialized_tables": 3
+  },
+  {
+    "topic": "04",
+    "before": 51245,
+    "after": 15308,
+    "examples": 10,
+    "diagrams": 2,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "05",
+    "before": 147592,
+    "after": 74935,
+    "examples": 21,
+    "diagrams": 4,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "06",
+    "before": 204722,
+    "after": 96796,
+    "examples": 31,
+    "diagrams": 3,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "07",
+    "before": 83156,
+    "after": 31167,
+    "examples": 15,
+    "diagrams": 3,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "08",
+    "before": 172668,
+    "after": 73626,
+    "examples": 12,
+    "diagrams": 20,
+    "specialized_tables": 6
+  },
+  {
+    "topic": "09",
+    "before": 71235,
+    "after": 35914,
+    "examples": 6,
+    "diagrams": 4,
+    "specialized_tables": 0
+  },
+  {
+    "topic": "10",
+    "before": 92598,
+    "after": 43407,
+    "examples": 6,
+    "diagrams": 3,
+    "specialized_tables": 0
+  }
+]
