@@ -1,5 +1,5 @@
 /* tools/build_bank.py derives CACHE from all application resources. */
-const CACHE = 'tiik-69fc6e3445749109';
+const CACHE = 'tiik-24b18ac5d78dca0d';
 async function notify(type) { for (const client of await self.clients.matchAll({includeUncontrolled:true})) client.postMessage({type}); }
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

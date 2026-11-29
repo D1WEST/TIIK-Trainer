@@ -154,6 +154,7 @@ def visual_tables(text,topic):
 def main():
     from study_diagrams import install
     from refine_study import foundations,calculations
+    from intuitive_lessons import lesson
     extra=install()
     for topic,(title,terms,lessons) in INTRO.items():
         old=(SRC/(topic+'.md')).read_text(encoding='utf-8');start=old.index('## Разбор задания ');examples=old[start:];examples=examples.split('## Самостоятельная работа и проверка понимания')[0]
@@ -174,7 +175,7 @@ def main():
         examples=''.join(completed)
         glossary='\n'.join('- '+part.strip()+'.' for part in re.split(r'[;.]',terms) if part.strip())
         intro=f'# {title}\n\n## Слова и действия, которые понадобятся\n\n{glossary}\n\n'
-        intro+=foundations(topic)
+        intro+=lesson(topic)+foundations(topic)
         for heading,drawing,explanation in lessons:intro+=f'## {heading}\n\n{explanation}\n\n{drawing()}\n\n'
         if topic=='01':intro+='## Как отличить группу, кольцо и поле\n\n**Группа:** одна операция; скобки можно переставлять; есть нейтральный и обратный. Например, целые со сложением: (2+3)+4=2+(3+4), 2+0=2, 2+(−2)=0. **Абелева группа:** можно менять местами элементы, например 2+3=3+2.\n\n**Кольцо:** сложение образует абелеву группу; умножение ассоциативно и распределяется по сложению: 2(3+4)=2·3+2·4. Целые — кольцо, но 1:2 уже не целое. **Поле:** коммутативное кольцо с 1≠0, в котором каждый ненулевой элемент имеет обратный по умножению. Рациональные числа — пример поля.\n\n**Характеристика** — сколько единиц впервые дают 0: в остатках по модулю 5 это 1+1+1+1+1=0. **Порядок ненулевого элемента** — наименьшая положительная степень, дающая 1. По модулю 5 степени двойки: 2,4,3,1; порядок 4. Двойка **примитивна**: породила все четыре ненулевых элемента.\n\n'
         intro+='\n\n'.join(extra.get(topic,[]))+'\n\n'

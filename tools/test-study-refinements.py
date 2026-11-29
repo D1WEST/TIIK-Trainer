@@ -19,3 +19,43 @@ for position in range(7):
     assert all(sum(a*b for a,b in zip(row,received))%2==0 for row in matrix)
 assert all(sum(row)%2==0 for row in matrix),'all-ones error demonstrates undetected nonzero error'
 print('PASS: calculation tables removed; syndrome defined before tasks; H locates all seven single errors with the documented bit order.')
+
+# Check the mathematical claims of the new mini examples independently.
+from itertools import product
+for topic in range(1,11):
+    text=(root/f'sources/theory/{topic:02}.md').read_text(encoding='utf-8')
+    opening=text.split('## Разбор задания ')[0]
+    assert 'Зачем' in opening and f'{topic:02}-purpose.svg' in opening
+    assert '{picture}' not in opening and '{votes}' not in opening
+
+def remainder(value,divisor):
+    while value.bit_length()>=divisor.bit_length():
+        value^=divisor<<(value.bit_length()-divisor.bit_length())
+    return value
+
+def multiply(a,b):
+    raw=0
+    for i in range(b.bit_length()):
+        if b>>i&1:raw^=a<<i
+    return remainder(raw,0b1011)
+
+assert multiply(4,2)==3 and multiply(7,2)==5
+assert multiply(2,5)==1 and multiply(5,5)==7
+cycle=[1]
+for _ in range(7):cycle.append(multiply(cycle[-1],2))
+assert cycle==[1,2,4,3,6,7,5,1]
+assert remainder(0b1000,0b111)==1
+assert remainder(0b1001,0b111)==0
+assert [sum(int('0110011'[i-1]) for i in positions)%2 for positions in [(1,3,5,7),(2,3,6,7),(4,5,6,7)]]==[0,0,0]
+book=['000','101','011','110']
+assert [sum(a!=b for a,b in zip('100',word)) for word in book]==[1,1,3,1]
+# Viterbi example: enumerate every two-step path, compare only those ending in 0.
+paths=[]
+for inputs in product(range(2),repeat=2):
+    memory=0;outputs=[]
+    for bit in inputs:
+        outputs.append(f'{bit}{bit^memory}');memory=bit
+    cost=sum(a!=b for a,b in zip(''.join(outputs),'1001'))
+    if memory==0:paths.append((inputs,cost))
+assert sorted(paths,key=lambda p:p[1])==[((1,0),1),((0,0),2)]
+print('PASS: all ten purpose-first introductions; GF arithmetic/cycle, cyclic remainder, Hamming encoding, ambiguous decoding and Viterbi mini examples checked.')
