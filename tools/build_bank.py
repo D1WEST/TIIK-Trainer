@@ -114,6 +114,18 @@ def main():
             t['answer']=re.findall(r'\[(?!IMG:)([^\]]+)\]',t['template'])
         assert t['answer'], ('empty answer',t['id'])
         tasks.append(t)
+    corrections_path=PROJECT/'sources'/'answer-corrections.json'
+    if corrections_path.exists():
+        corrections=json.loads(corrections_path.read_text(encoding='utf-8'))
+        for task in tasks:
+            correction=corrections.get(str(task['id']))
+            if not correction:continue
+            task['sourceAnswer']=task['answer'][:]
+            task['answer']=correction['answer']
+            task['answerCorrection']=correction['reason']
+            if task['type']=='number':
+                assert len(task['fields'])==len(task['answer'])
+                for field,value in zip(task['fields'],task['answer']):field['value']=float(value.replace(',','.'))
     assert len(tasks)==529 and len({t['id'] for t in tasks})==529
     assert set(solutions)=={t['id'] for t in tasks}
     for topic in topics:topic['count']=sum(t['topic']==topic['id'] for t in tasks)
