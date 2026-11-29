@@ -26,3 +26,6 @@
 @media(max-width:640px){.markdown img[src^="assets/study/"]{width:calc(100% + 48px);max-width:calc(100% + 48px);margin-left:-24px;margin-right:-24px}}
 
 .markdown li>.katex{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+
+/* Long study figures keep readable width and scroll instead of shrinking to screen height. */
+.lightbox.study-diagram{display:block;overflow:auto;padding:70px 12px 24px;cursor:default;overscroll-behavior:contain}.lightbox.study-diagram img{display:block;width:min(720px,100%);height:auto;max-height:none;margin:0 auto;object-fit:initial}.lightbox.study-diagram button{position:fixed;cursor:pointer;z-index:1}

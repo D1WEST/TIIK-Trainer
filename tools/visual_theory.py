@@ -156,6 +156,7 @@ def main():
     from refine_study import foundations,calculations
     from intuitive_lessons import lesson
     from audit_completion import additions,repairs
+    from causal_lessons import opening,one_case
     extra=install()
     for topic,(title,terms,lessons) in INTRO.items():
         old=(SRC/(topic+'.md')).read_text(encoding='utf-8');start=old.index('## Разбор задания ');examples=old[start:];examples=examples.split('## Самостоятельная работа и проверка понимания')[0]
@@ -166,6 +167,8 @@ def main():
             m=re.match(r'## Разбор задания (\d+)',chunk)
             if m:
                 task=tasks[int(m[1])];attachments=''
+                if topic in ('05','06','07','08','09','10'):
+                    chunk=chunk.replace('### Рассуждение и вычисления',one_case(task)+'### Рассуждение и вычисления',1)
                 if topic=='01' and int(m[1]) in (3,4,5,6,7):chunk=re.sub(r'### Действия этого примера без пропущенных вычислений\n.*?(?=\n### |\Z)','',chunk,flags=re.S)
                 if topic=='08' and int(m[1])<490:chunk=re.sub(r'\*\*Как выполняется действие с матрицей\.[^\n]*(?:\n(?!\n)[^\n]*)*','',chunk)
                 def media(text):return re.sub(r'\[IMG:([^\]]+)\]',r'![[ТИиК часть2 assets/\1]]',str(text))
@@ -176,10 +179,12 @@ def main():
         examples=''.join(completed)
         glossary='\n'.join('- '+part.strip()+'.' for part in re.split(r'[;.]',terms) if part.strip())
         intro=f'# {title}\n\n## Слова и действия, которые понадобятся\n\n{glossary}\n\n'
-        intro+=lesson(topic)+foundations(topic)
-        for heading,drawing,explanation in lessons:intro+=f'## {heading}\n\n{explanation}\n\n{drawing()}\n\n'
+        causal=opening(topic)
+        intro+=causal if causal else lesson(topic)+foundations(topic)
+        if not causal:
+            for heading,drawing,explanation in lessons:intro+=f'## {heading}\n\n{explanation}\n\n{drawing()}\n\n'
         if topic=='01':intro+='## Как отличить группу, кольцо и поле\n\n**Группа:** одна операция; скобки можно переставлять; есть нейтральный и обратный. Например, целые со сложением: (2+3)+4=2+(3+4), 2+0=2, 2+(−2)=0. **Абелева группа:** можно менять местами элементы, например 2+3=3+2.\n\n**Кольцо:** сложение образует абелеву группу; умножение ассоциативно и распределяется по сложению: 2(3+4)=2·3+2·4. Целые — кольцо, но 1:2 уже не целое. **Поле:** коммутативное кольцо с 1≠0, в котором каждый ненулевой элемент имеет обратный по умножению. Рациональные числа — пример поля.\n\n**Характеристика** — сколько единиц впервые дают 0: в остатках по модулю 5 это 1+1+1+1+1=0. **Порядок ненулевого элемента** — наименьшая положительная степень, дающая 1. По модулю 5 степени двойки: 2,4,3,1; порядок 4. Двойка **примитивна**: породила все четыре ненулевых элемента.\n\n'
-        intro+='\n\n'.join(extra.get(topic,[]))+'\n\n'
+        if not causal:intro+='\n\n'.join(extra.get(topic,[]))+'\n\n'
         intro+=additions(topic)
         intro+='## Типовые задания из банка\n\nНиже — исходные условия и разборы разных способов решения. Сначала попробуй повторить рисунок или вычисление, затем сверяй ответ.\n\n'
         output=repairs(calculations(intro+examples),topic)

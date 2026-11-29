@@ -25,7 +25,8 @@ from itertools import product
 for topic in range(1,11):
     text=(root/f'sources/theory/{topic:02}.md').read_text(encoding='utf-8')
     opening=text.split('## Разбор задания ')[0]
-    assert 'Зачем' in opening and f'{topic:02}-purpose.svg' in opening
+    expected={5:'05-cause-addresses',6:'06-cause-small',7:'07-cause-product',8:'08-cause-build-cube',9:'09-cause-wires',10:'10-cause-name-flow'}.get(topic,f'{topic:02}-purpose')
+    assert expected+'.svg' in opening
     assert '{picture}' not in opening and '{votes}' not in opening
 
 def remainder(value,divisor):

@@ -275,7 +275,7 @@
       else if(el.dataset.detail){detailId=Number(el.dataset.detail);returnPage=['result','search'].includes(page)?page:'stats';go('detail');}
       else if(el.dataset.result){resultId=el.dataset.result;go('result');}
     }
-    const img=e.target.closest('.task-image,.markdown img');if(img){const overlay=document.createElement('div');overlay.className='lightbox';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Увеличенная иллюстрация');const enlarged=document.createElement('img');enlarged.src=img.src;enlarged.alt=img.alt;overlay.append(enlarged);const close=document.createElement('button');close.textContent='Закрыть ×';overlay.append(close);overlay.onclick=()=>overlay.remove();document.body.append(overlay);close.focus();}
+    const img=e.target.closest('.task-image,.markdown img');if(img){const overlay=document.createElement('div');overlay.className='lightbox'+(img.src.includes('/assets/study/')?' study-diagram':'');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Увеличенная иллюстрация');const enlarged=document.createElement('img');enlarged.src=img.src;enlarged.alt=img.alt;overlay.append(enlarged);const close=document.createElement('button');close.textContent='Закрыть ×';overlay.append(close);overlay.onclick=event=>{if(!overlay.classList.contains('study-diagram')||event.target===overlay||event.target===close)overlay.remove();};document.body.append(overlay);close.focus();}
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$('.lightbox')?.remove();if(e.key==='Enter'&&page==='quiz'&&!e.target.closest('button,select,details')){e.preventDefault();currentAttempt()?nextQuestion():checkAnswer();}});
   document.addEventListener('input',e=>{

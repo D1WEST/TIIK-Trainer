@@ -34,7 +34,7 @@
   {
     "topic": "05",
     "before": 147592,
-    "after": 84354,
+    "after": 107954,
     "examples": 21,
     "diagrams": 8,
     "specialized_tables": 0
@@ -42,41 +42,41 @@
   {
     "topic": "06",
     "before": 204722,
-    "after": 102418,
+    "after": 148793,
     "examples": 31,
-    "diagrams": 5,
+    "diagrams": 34,
     "specialized_tables": 0
   },
   {
     "topic": "07",
     "before": 83156,
-    "after": 38138,
+    "after": 58056,
     "examples": 15,
-    "diagrams": 7,
+    "diagrams": 19,
     "specialized_tables": 0
   },
   {
     "topic": "08",
     "before": 172668,
-    "after": 79659,
+    "after": 93301,
     "examples": 12,
-    "diagrams": 22,
+    "diagrams": 32,
     "specialized_tables": 6
   },
   {
     "topic": "09",
     "before": 71235,
-    "after": 40768,
+    "after": 49362,
     "examples": 6,
-    "diagrams": 7,
+    "diagrams": 8,
     "specialized_tables": 0
   },
   {
     "topic": "10",
     "before": 92598,
-    "after": 47187,
+    "after": 56929,
     "examples": 6,
-    "diagrams": 5,
+    "diagrams": 15,
     "specialized_tables": 0
   }
 ]

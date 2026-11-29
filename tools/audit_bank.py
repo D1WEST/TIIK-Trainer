@@ -55,7 +55,7 @@ CONCEPTS={
  '10':['Почему именно такой размер блока и восемь кандидатов']}
 
 def checks(task):
-    i=task['id'];s=task['solution'];answer=task['answer'];results=[]
+    i=task['id'];s=task['solution'].split('### Решение по исходным данным\n\n')[-1];answer=task['answer'];results=[]
     def check(name,ok):
         results.append({'check':name,'passed':bool(ok)})
     if i==11:check('Hamming maximal check dimensions',list(map(int,answer))==[4,2**4-1,4,2**4-1])
