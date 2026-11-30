@@ -136,6 +136,8 @@ def main():
             topic['theorySource']='sources/theory/'+expanded.name
     bank={'schemaVersion':1,'title':'ТИиК Тренажёр','source':DOCX.name,
           'sourceSha256':hashlib.sha256(DOCX.read_bytes()).hexdigest(), 'topics':topics,'tasks':tasks}
+    from task_guide import make_guide
+    bank['taskGuide']=make_guide(tasks)
     if replacement.exists():
         bank['solutionSource']=replacement.name
         bank['solutionSourceSha256']=hashlib.sha256(replacement.read_bytes()).hexdigest()
@@ -150,8 +152,10 @@ def main():
     CREATE TABLE topics(id TEXT PRIMARY KEY,title TEXT NOT NULL,theory_markdown TEXT NOT NULL,source TEXT NOT NULL);
     CREATE TABLE tasks(id INTEGER PRIMARY KEY,topic_id TEXT REFERENCES topics(id),type TEXT NOT NULL,prompt TEXT NOT NULL,answer_json TEXT NOT NULL,solution_markdown TEXT NOT NULL,payload_json TEXT NOT NULL);
     CREATE TABLE assets(path TEXT PRIMARY KEY,mime_type TEXT NOT NULL,data BLOB NOT NULL);
+    CREATE TABLE study_guides(id TEXT PRIMARY KEY,title TEXT NOT NULL,payload_json TEXT NOT NULL);
     ''')
-    db.executemany('INSERT INTO metadata VALUES(?,?)',[(k,str(v)) for k,v in bank.items() if k not in ('topics','tasks')])
+    db.executemany('INSERT INTO metadata VALUES(?,?)',[(k,str(v)) for k,v in bank.items() if k not in ('topics','tasks','taskGuide')])
+    db.execute('INSERT INTO study_guides VALUES(?,?,?)',('all-types',bank['taskGuide']['title'],json.dumps(bank['taskGuide'],ensure_ascii=False)))
     db.executemany('INSERT INTO topics VALUES(?,?,?,?)',[(t['id'],t['title'],t['theory'],t['source']) for t in topics])
     db.executemany('INSERT INTO tasks VALUES(?,?,?,?,?,?,?)',[(t['id'],t['topic'],t['type'],t['prompt'],json.dumps(t['answer'],ensure_ascii=False),t['solution'],json.dumps(t,ensure_ascii=False)) for t in tasks])
     assets=list((APP/'assets').rglob('*'))

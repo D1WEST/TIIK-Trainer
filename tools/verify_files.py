@@ -16,6 +16,7 @@ database=sqlite3.connect(app/'bank.sqlite')
 assert database.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 assert database.execute('SELECT count(*) FROM tasks').fetchone()[0]==529
 assert database.execute('SELECT count(*) FROM topics').fetchone()[0]==10
+assert json.loads(database.execute("SELECT payload_json FROM study_guides WHERE id='all-types'").fetchone()[0])==bank['taskGuide']
 for payload, in database.execute('SELECT payload_json FROM tasks'):
     task=json.loads(payload)
     assert task==next(t for t in bank['tasks'] if t['id']==task['id'])

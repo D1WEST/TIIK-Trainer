@@ -206,14 +206,24 @@
     const attempts=progress.attempts.filter(a=>a.taskId===t.id).slice().reverse(), last=attempts[0];
     return `<div class="quiz-layout"><div class="quiz-head"><button class="button secondary small" data-page="${returnPage}">${icon('back')} Назад</button><b>Задание № ${t.id}</b><button class="button outline small" data-bookmark="${t.id}" aria-pressed="${progress.bookmarks.includes(t.id)}" aria-label="Избранное">${icon('save')}</button></div><section class="panel question"><div class="quiz-meta"><span class="pill">${esc(topic(t.topic).title)}</span><span>${attempts.length} попыток</span></div><div class="prompt">${t.promptHtml || rich(t.prompt)}</div>${answerMarkup(t,last?.answers||[],true)}<div class="details-answer"><b>Правильный ответ</b>${answerText(t)}</div><div class="solution markdown">${markdown(t.solution)}</div></section><section class="panel"><h2>История ответов</h2>${attempts.map(a=>`<div class="list-row"><span class="status-icon ${a.correct?'':'wrong'}">${icon(a.correct?'check':'close')}</span><div class="grow"><b>${a.skipped?'Пропущено':a.correct?'Верно':'Неверно'}</b><small>${fmtDate(a.at)}</small><div style="font-size:12px">${a.skipped?'—':answerText(t,a.answers)}</div></div></div>`).join('')||empty('Ещё не было попыток.','clock')}</section></div>`;
   }
+  let guideGroupId=null, guideTaskId=null;
+  function methodPicker(){return `<select id="theory-topic" aria-label="Тема методических материалов"><option value="all-types" ${theoryTopic==='all-types'?'selected':''}>Решение всех типов заданий</option>${bank.topics.map(v=>`<option value="${v.id}" ${v.id===theoryTopic?'selected':''}>${esc(v.title)}</option>`).join('')}</select>`;}
+  function taskGuidePage(){
+    const guide=bank.taskGuide, group=guide.groups.find(g=>g.id===guideGroupId)||guide.groups[0];
+    const id=group.taskIds.includes(guideTaskId)?guideTaskId:group.examples[0], task=taskMap.get(id);
+    const worked=guide.workedExamples[String(id)];
+    return heading('Решение всех типов заданий','Выбери способ → разбери образец → повтори на другом номере.')+
+      `<div class="theory-pick">${methodPicker()}</div><section class="panel guide-controls"><p><b>${guide.groups.length} способов и особых вариантов · все ${guide.taskCount} заданий распределены</b></p><label for="guide-group">Какой тип задания разбираем?</label><select id="guide-group">${guide.groups.map(g=>`<option value="${g.id}" ${g.id===group.id?'selected':''}>${esc(g.title)} (${g.taskIds.length})</option>`).join('')}</select><p><b>Цель:</b> ${esc(group.goal)}</p><p>${esc(group.route)}</p><label for="guide-task">Разобранный пример или другой номер этого типа</label><select id="guide-task">${group.taskIds.map(i=>`<option value="${i}" ${i===id?'selected':''}>№ ${i}${group.examples.includes(i)?' — образец способа':''}</option>`).join('')}</select><details><summary>Какие задания покрывает этот способ (${group.taskIds.length})</summary><p>${group.taskIds.map(i=>'№ '+i).join(', ')}</p></details></section><article class="panel markdown"><h2>${esc(group.title)} — задание № ${id}</h2>${worked?markdown(worked):`<h3>Читаем условие</h3><div class="prompt">${task.promptHtml||rich(task.prompt)}</div><p>${esc(task.instruction)}</p>${markdown(task.solution)}`}</article>`;
+  }
   function theoryPage() {
+    if(theoryTopic==='all-types'&&bank.taskGuide)return taskGuidePage();
     const t=topic(theoryTopic), fragment=document.createElement('template');
     fragment.innerHTML=markdown(t.theory);
     const sections=[...fragment.content.querySelectorAll('h2')].map((h,i)=>{
       h.id='theory-'+t.id+'-'+i;return {id:h.id,title:h.textContent};
     });
     return heading('Твоя метода','Теория с нуля, вычисления по шагам и примеры из банка.')+
-      `<div class="theory-pick"><select id="theory-topic" aria-label="Тема методических материалов">${bank.topics.map(v=>`<option value="${v.id}" ${v.id===theoryTopic?'selected':''}>${esc(v.title)}</option>`).join('')}</select>${button('Потренировать тему','practice-topic','small')}</div>`+
+      `<div class="theory-pick">${methodPicker()}${button('Потренировать тему','practice-topic','small')}</div>`+
       `<div class="theory-jump"><label for="theory-section">Перейти к объяснению или примеру</label><select id="theory-section"><option value="">Выбери раздел…</option>${sections.map(v=>`<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select></div>`+
       `<article class="panel markdown">${fragment.innerHTML}</article>`;
   }
@@ -293,6 +303,8 @@
     if(t.id==='days'){days=Number(t.value);render();}
     if(t.id==='mix')mix=t.checked;
     if(t.id==='stats-topic'){statsTopic=t.value;statsLimit=40;render();}
+    if(t.id==='guide-group'){guideGroupId=t.value;guideTaskId=null;render();window.scrollTo(0,0);}
+    if(t.id==='guide-task'){guideTaskId=Number(t.value);render();window.scrollTo(0,0);}
     if(t.id==='theory-topic'){theoryTopic=t.value;render();window.scrollTo(0,0);}
     if(t.id==='theory-section'&&t.value)document.getElementById(t.value)?.scrollIntoView({behavior:'smooth',block:'start'});
     if(t.id==='import-file')importProgress(t.files[0]);
